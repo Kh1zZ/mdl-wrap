@@ -391,3 +391,28 @@ export async function fileToPosterDataUrl(file: File, maxWidth = 480): Promise<s
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+/**
+ * Converts a poster URL into a data URL so the share card can be exported as a
+ * PNG without external image/CORS issues. Inline data URLs pass straight
+ * through; returns null when the image cannot be fetched (caller shows a
+ * stylised fallback poster instead).
+ */
+export async function loadPosterDataUrl(url: string | null | undefined): Promise<string | null> {
+  if (!url) return null;
+  if (/^data:image\//i.test(url)) return url;
+  try {
+    const response = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    if (!blob.type.startsWith('image/')) return null;
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}

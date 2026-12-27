@@ -13,10 +13,14 @@ import {
 } from 'lucide-react';
 import type { MdlExport } from '../lib/schema';
 import { parseMdlExport, parseMdlExportJson, SchemaValidationError } from '../lib/schema';
+import { useI18n } from '../lib/i18n';
 import { sampleExport } from '../data/sample';
-import { Eyebrow, Panel, cn } from './Primitives';
+import { Eyebrow, LanguageToggle, Panel, cn } from './Primitives';
 
 const EXPORTER_REPO = 'https://github.com/Kh1zZ/mdl-exporter';
+const WRAP_REPO = 'https://github.com/Kh1zZ/mdl-wrap';
+const GITHUB_PROFILE = 'https://github.com/Kh1zZ';
+const KURYANA_URL = 'https://kuryana.tbdh.app';
 const USERSCRIPT_RAW =
   'https://raw.githubusercontent.com/Kh1zZ/mdl-exporter/main/mdl-exporter.user.js';
 const GREASYFORK_URL =
@@ -31,6 +35,7 @@ interface LandingProps {
 }
 
 export function Landing({ onData, hasData, onResume }: LandingProps) {
+  const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,7 +44,7 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
   async function handleFile(file: File) {
     setError(null);
     if (file.size > 80 * 1024 * 1024) {
-      setError('That file is over 80 MB. Double-check that you picked the right export.');
+      setError(t('That file is over 80 MB. Double-check that you picked the right export.'));
       return;
     }
     setBusy(true);
@@ -51,7 +56,7 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
       if (err instanceof SchemaValidationError) {
         setError(err.message);
       } else {
-        setError('Could not read that file. Make sure it is an MDL Exporter JSON export.');
+        setError(t('Could not read that file. Make sure it is an MDL Exporter JSON export.'));
       }
     } finally {
       setBusy(false);
@@ -70,6 +75,94 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
     onData(parseMdlExport(sampleExport), true);
   }
 
+  const steps = [
+    {
+      number: '01',
+      title: t('Install a userscript manager'),
+      body: t(
+        'Add Tampermonkey or Violentmonkey to your browser — it lets userscripts run on MyDramaList.',
+      ),
+      extra: (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a
+            href={TAMPERMONKEY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 font-mono text-[10px] uppercase tracking-[0.1em] text-bone/80 transition-colors hover:border-ember/40 hover:text-ember sm:min-h-0 sm:px-3 sm:py-1.5"
+          >
+            Tampermonkey <ExternalLink size={10} />
+          </a>
+          <a
+            href={VIOLENTMONKEY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 font-mono text-[10px] uppercase tracking-[0.1em] text-bone/80 transition-colors hover:border-ember/40 hover:text-ember sm:min-h-0 sm:px-3 sm:py-1.5"
+          >
+            Violentmonkey <ExternalLink size={10} />
+          </a>
+        </div>
+      ),
+    },
+    {
+      number: '02',
+      title: t('Install MDL Exporter'),
+      body: t(
+        'Open the script page on Greasy Fork and click “Install this script”. Confirm the install in your userscript manager if it asks.',
+      ),
+      extra: (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a
+            href={GREASYFORK_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ember/35 bg-ember/10 px-4 font-mono text-[10px] uppercase tracking-[0.1em] text-ember transition-colors hover:bg-ember/15 sm:min-h-0 sm:px-3 sm:py-1.5"
+          >
+            Greasy Fork <ExternalLink size={10} />
+          </a>
+          <a
+            href={USERSCRIPT_RAW}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 font-mono text-[10px] uppercase tracking-[0.1em] text-bone/80 transition-colors hover:border-ember/40 hover:text-ember sm:min-h-0 sm:px-3 sm:py-1.5"
+          >
+            {t('Raw userscript')} <ExternalLink size={10} />
+          </a>
+        </div>
+      ),
+    },
+    {
+      number: '03',
+      title: t('Export your dramalist'),
+      body: t(
+        'Open your MyDramaList dramalist page and click the MDL Exporter button on the page. Choose what to include (watch dates, metadata, full cast), start the export and wait for the JSON download to finish.',
+      ),
+      extra: (
+        <div className="mt-4 space-y-1.5">
+          <p className="truncate font-mono text-[10px] text-mute/70">
+            mydramalist.com/dramalist/&lt;username&gt;
+          </p>
+          <p className="text-[11px] leading-relaxed text-mute/80">
+            {t('Keep the tab open while metadata is fetched.')}
+          </p>
+        </div>
+      ),
+    },
+    {
+      number: '04',
+      title: t('Upload the JSON here'),
+      body: t(
+        'Drop the downloaded .json file into the upload box above. MDLWrap instantly builds your story slides and full stats dashboard in your browser.',
+      ),
+      extra: (
+        <p className="mt-4 text-[11px] leading-relaxed text-sage">
+          {t(
+            'Missing posters? Open Poster studio after loading to add them by URL, upload an image, or fetch them via Kuryana.',
+          )}
+        </p>
+      ),
+    },
+  ];
+
   return (
     <div className="hero-glow relative min-h-screen overflow-hidden">
       <div
@@ -82,8 +175,8 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
         }}
       />
 
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-3 sm:px-8 sm:py-6 lg:px-12">
-        <a href="#" className="group flex min-h-11 items-center gap-2.5" aria-label="MDLWrap home">
+      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2 px-5 py-3 sm:px-8 sm:py-6 lg:px-12">
+        <a href="#" className="group flex min-h-11 items-center gap-2.5" aria-label={t('MDLWrap home')}>
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ember text-ink transition-transform group-hover:-rotate-6">
             <Film size={18} strokeWidth={2.2} />
           </span>
@@ -91,19 +184,11 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
             MDL<span className="text-ember">/</span>Wrap
           </span>
         </a>
-        <nav className="flex items-center gap-2 sm:gap-4">
-          <a
-            href={EXPORTER_REPO}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-xs text-bone/80 transition-colors hover:border-line-strong hover:text-bone sm:inline-flex"
-          >
-            MDL Exporter
-            <ExternalLink size={12} />
-          </a>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-sage/20 bg-sage/[0.07] px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-sage">
+        <nav className="flex items-center gap-2 sm:gap-3">
+          <LanguageToggle />
+          <span className="hidden items-center gap-1.5 rounded-full border border-sage/20 bg-sage/[0.07] px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-sage sm:inline-flex">
             <ShieldCheck size={12} />
-            100% local
+            {t('100% local')}
           </span>
         </nav>
       </header>
@@ -114,15 +199,15 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
           <div>
             <div className="mb-6 flex items-center gap-3">
               <span className="h-px w-8 bg-ember/70" />
-              <Eyebrow>The yearly recap for your drama list</Eyebrow>
+              <Eyebrow>{t('The yearly recap for your drama list')}</Eyebrow>
             </div>
             <h1 className="font-display text-[3.6rem] leading-[0.9] tracking-[-0.025em] text-bone sm:text-7xl lg:text-[5.6rem]">
-              Your drama year,
+              {t('Your drama year,')}
               <br />
-              <span className="italic text-ember">unwrapped.</span>
+              <span className="italic text-ember">{t('unwrapped.')}</span>
             </h1>
             <p className="mt-7 max-w-xl text-base leading-relaxed text-bone/70 sm:text-lg">
-              Turn an export from{' '}
+              {t('Turn an export from')}{' '}
               <a
                 href={EXPORTER_REPO}
                 target="_blank"
@@ -131,21 +216,22 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
               >
                 MDL Exporter
               </a>{' '}
-              into a cinematic story of your watching year — the hours, the obsessions, the
-              hottest takes, and the title that owned your heart.
+              {t(
+                'into a cinematic story of your watching year — the hours, the obsessions, the hottest takes, and the title that owned your heart.',
+              )}
             </p>
 
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.14em] text-mute">
               <span>
-                <span className="text-ember">12</span> core stats
+                <span className="text-ember">12</span> {t('core stats')}
               </span>
               <span className="text-mute/35">/</span>
               <span>
-                <span className="text-ember">10</span> bonus obsessions
+                <span className="text-ember">10</span> {t('bonus obsessions')}
               </span>
               <span className="text-mute/35">/</span>
               <span>
-                <span className="text-ember">2</span> ways to view
+                <span className="text-ember">2</span> {t('ways to view')}
               </span>
             </div>
 
@@ -156,7 +242,7 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-bone px-5 text-sm font-semibold text-ink transition-all hover:bg-white active:scale-[0.98] sm:h-11 sm:w-auto"
               >
                 <Upload size={16} />
-                Upload your JSON
+                {t('Upload your JSON')}
               </button>
               <button
                 type="button"
@@ -164,7 +250,7 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
                 className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-line-strong px-5 text-sm font-medium text-bone/90 transition-colors hover:border-ember/50 hover:text-bone active:scale-[0.98] sm:h-11 sm:w-auto"
               >
                 <Sparkles size={15} className="text-ember" />
-                Try with sample data
+                {t('Try with sample data')}
               </button>
               {hasData ? (
                 <button
@@ -172,7 +258,7 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
                   onClick={onResume}
                   className="inline-flex h-11 w-full items-center justify-center gap-1.5 px-2 text-sm text-mute transition-colors hover:text-bone sm:w-auto"
                 >
-                  Resume last recap
+                  {t('Resume last recap')}
                   <ArrowRight size={14} />
                 </button>
               ) : null}
@@ -181,8 +267,10 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
             <div className="mt-8 flex items-start gap-3 rounded-2xl border border-line bg-black/20 p-4 text-xs leading-relaxed text-mute sm:max-w-lg">
               <LockKeyhole size={15} className="mt-0.5 shrink-0 text-sage" />
               <p>
-                <span className="text-bone">Your list stays yours.</span> Everything is parsed and
-                calculated right here in your browser. No uploads, no accounts, no tracking.
+                <span className="text-bone">{t('Your list stays yours.')}</span>{' '}
+                {t(
+                  'Everything is parsed and calculated right here in your browser. No uploads, no accounts, no tracking.',
+                )}
               </p>
             </div>
           </div>
@@ -193,7 +281,7 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
             <Panel className="card-glow relative overflow-hidden p-5 sm:p-7">
               <div className="mb-5 flex items-center justify-between">
                 <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-mute">
-                  Now showing
+                  {t('Now showing')}
                 </span>
                 <div className="flex gap-1" aria-hidden="true">
                   {Array.from({ length: 7 }).map((_, index) => (
@@ -224,7 +312,7 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
                   type="file"
                   accept=".json,application/json"
                   className="sr-only"
-                  aria-label="Upload MDL Exporter JSON"
+                  aria-label={t('Upload MDL Exporter JSON')}
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     if (file) void handleFile(file);
@@ -248,12 +336,12 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
                 </span>
 
                 <h2 className="mt-5 font-display text-2xl leading-tight text-bone sm:text-[1.75rem]">
-                  {busy ? 'Reading your list…' : 'Drop your export here'}
+                  {busy ? t('Reading your list…') : t('Drop your export here')}
                 </h2>
                 <p className="mt-2 max-w-xs text-xs leading-relaxed text-mute">
                   {dragActive
-                    ? 'Release to unwrap your year.'
-                    : 'Use the .json file downloaded from MDL Exporter (schema v1.0.0).'}
+                    ? t('Release to unwrap your year.')
+                    : t('Use the .json file downloaded from MDL Exporter (schema v1.0.0).')}
                 </p>
 
                 <button
@@ -263,7 +351,7 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
                   className="mt-5 inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-bone/[0.06] px-5 text-sm font-medium text-bone transition-colors hover:border-ember/50 hover:bg-ember/10 active:scale-[0.98] disabled:opacity-50 sm:h-10 sm:text-xs"
                 >
                   <Upload size={14} />
-                  Choose JSON file
+                  {t('Choose JSON file')}
                 </button>
               </div>
 
@@ -277,13 +365,13 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
               ) : null}
 
               <div className="mt-5 flex flex-col gap-2.5 border-t border-line pt-5 text-xs sm:flex-row sm:items-center sm:justify-between">
-                <span className="text-mute">No export handy yet?</span>
+                <span className="text-mute">{t('No export handy yet?')}</span>
                 <button
                   type="button"
                   onClick={loadSample}
                   className="inline-flex h-11 items-center gap-1.5 self-start font-medium text-ember transition-colors hover:text-bone sm:self-auto"
                 >
-                  Preview with sample data
+                  {t('Preview with sample data')}
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -295,13 +383,14 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
         <section id="how-to-export" className="mt-24 scroll-mt-8 sm:mt-32">
           <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <Eyebrow>Export tutorial</Eyebrow>
+              <Eyebrow>{t('Export tutorial')}</Eyebrow>
               <h2 className="mt-3 font-display text-3xl tracking-tight text-bone sm:text-4xl">
-                From MyDramaList to recap in four steps.
+                {t('From MyDramaList to recap in four steps.')}
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mute">
-                MDLWrap reads a JSON file made by the free MDL Exporter userscript. Install it
-                once, then export your list whenever you want a fresh recap.
+                {t(
+                  'MDLWrap reads a JSON file made by the free MDL Exporter userscript. Install it once, then export your list whenever you want a fresh recap.',
+                )}
               </p>
             </div>
             <a
@@ -311,90 +400,13 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
               className="inline-flex h-12 shrink-0 items-center justify-center gap-2 self-stretch rounded-full bg-ember px-5 text-sm font-semibold text-ink transition-all hover:bg-[#ffc66b] active:scale-[0.98] sm:h-11 sm:self-auto"
             >
               <Download size={15} />
-              Install from Greasy Fork
+              {t('Install from Greasy Fork')}
               <ExternalLink size={13} />
             </a>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                number: '01',
-                title: 'Install a userscript manager',
-                body: 'Add Tampermonkey or Violentmonkey to your browser — it lets userscripts run on MyDramaList.',
-                extra: (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <a
-                      href={TAMPERMONKEY_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 font-mono text-[10px] uppercase tracking-[0.1em] text-bone/80 transition-colors hover:border-ember/40 hover:text-ember sm:min-h-0 sm:px-3 sm:py-1.5"
-                    >
-                      Tampermonkey <ExternalLink size={10} />
-                    </a>
-                    <a
-                      href={VIOLENTMONKEY_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 font-mono text-[10px] uppercase tracking-[0.1em] text-bone/80 transition-colors hover:border-ember/40 hover:text-ember sm:min-h-0 sm:px-3 sm:py-1.5"
-                    >
-                      Violentmonkey <ExternalLink size={10} />
-                    </a>
-                  </div>
-                ),
-              },
-              {
-                number: '02',
-                title: 'Install MDL Exporter',
-                body: 'Open the script page on Greasy Fork and click “Install this script”. Confirm the install in your userscript manager if it asks.',
-                extra: (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <a
-                      href={GREASYFORK_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ember/35 bg-ember/10 px-4 font-mono text-[10px] uppercase tracking-[0.1em] text-ember transition-colors hover:bg-ember/15 sm:min-h-0 sm:px-3 sm:py-1.5"
-                    >
-                      Greasy Fork <ExternalLink size={10} />
-                    </a>
-                    <a
-                      href={USERSCRIPT_RAW}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 font-mono text-[10px] uppercase tracking-[0.1em] text-bone/80 transition-colors hover:border-ember/40 hover:text-ember sm:min-h-0 sm:px-3 sm:py-1.5"
-                    >
-                      Raw userscript <ExternalLink size={10} />
-                    </a>
-                  </div>
-                ),
-              },
-              {
-                number: '03',
-                title: 'Export your dramalist',
-                body: 'Open your MyDramaList dramalist page and click the MDL Exporter button on the page. Choose what to include (watch dates, metadata, full cast), start the export and wait for the JSON download to finish.',
-                extra: (
-                  <div className="mt-4 space-y-1.5">
-                    <p className="truncate font-mono text-[10px] text-mute/70">
-                      mydramalist.com/dramalist/&lt;username&gt;
-                    </p>
-                    <p className="text-[11px] leading-relaxed text-mute/80">
-                      Keep the tab open while metadata is fetched.
-                    </p>
-                  </div>
-                ),
-              },
-              {
-                number: '04',
-                title: 'Upload the JSON here',
-                body: 'Drop the downloaded .json file into the upload box above. MDLWrap instantly builds your story slides and full stats dashboard in your browser.',
-                extra: (
-                  <p className="mt-4 text-[11px] leading-relaxed text-sage">
-                    Missing posters? Open Poster studio after loading to add them by URL, upload an
-                    image, or fetch them via Kuryana.
-                  </p>
-                ),
-              },
-            ].map((step) => (
+            {steps.map((step) => (
               <Panel key={step.number} className="p-6" hover>
                 <span className="font-mono text-xs text-ember">{step.number}</span>
                 <h3 className="mt-4 text-base font-semibold text-bone">{step.title}</h3>
@@ -407,41 +419,46 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
           <Panel className="mt-4 p-5 sm:p-6">
             <div className="flex items-center gap-2">
               <Lightbulb size={15} className="text-ember" />
-              <h3 className="text-sm font-semibold text-bone">Good to know before you export</h3>
+              <h3 className="text-sm font-semibold text-bone">
+                {t('Good to know before you export')}
+              </h3>
             </div>
             <ul className="mt-4 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-mute sm:grid-cols-2">
               <li>
-                <span className="text-bone">Don&apos;t see the export button?</span> Make sure your
-                userscript manager is enabled and MDL Exporter is switched on, then refresh your
-                dramalist page.
+                <span className="text-bone">{t("Don't see the export button?")}</span>{' '}
+                {t(
+                  'Make sure your userscript manager is enabled and MDL Exporter is switched on, then refresh your dramalist page.',
+                )}
               </li>
               <li>
-                <span className="text-bone">Export taking a while?</span> Metadata fetching visits
-                each title page. Use the safe speed preset if MyDramaList rate-limits you, and keep
-                the tab open until the JSON downloads.
+                <span className="text-bone">{t('Export taking a while?')}</span>{' '}
+                {t(
+                  'Metadata fetching visits each title page. Use the safe speed preset if MyDramaList rate-limits you, and keep the tab open until the JSON downloads.',
+                )}
               </li>
               <li>
-                <span className="text-bone">Where did the file go?</span> Check your browser&apos;s
-                Downloads folder for a file named like{' '}
+                <span className="text-bone">{t('Where did the file go?')}</span>{' '}
+                {t("Check your browser's Downloads folder for a file named like")}{' '}
                 <span className="font-mono text-[11px] text-bone/80">
                   mdl-export-&lt;username&gt;-&lt;date&gt;.json
                 </span>
                 .
               </li>
               <li>
-                <span className="text-bone">Exported without metadata?</span> You can still upload
-                it — titles just show fewer details, and you can add missing posters in Poster
-                studio. The{' '}
+                <span className="text-bone">{t('Exported without metadata?')}</span>{' '}
+                {t(
+                  'You can still upload it — titles just show fewer details, and you can add missing posters in Poster studio. The',
+                )}{' '}
                 <a
                   href={EXPORTER_REPO}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex min-h-11 items-center gap-1 text-bone underline decoration-ember/60 underline-offset-4 transition-colors hover:text-ember sm:min-h-0"
                 >
-                  MDL Exporter GitHub repo
+                  {t('MDL Exporter GitHub repo')}
                   <ExternalLink size={11} />
                 </a>{' '}
-                has the full options guide.
+                {t('has the full options guide.')}
               </li>
             </ul>
           </Panel>
@@ -449,12 +466,57 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
       </main>
 
       <footer className="relative z-10 border-t border-line">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-[11px] text-mute/70 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-          <p>MDLWrap — a love letter to finishing a drama at 3 a.m.</p>
-          <p>
-            Not affiliated with MyDramaList. Your export stays on your device unless you choose to
-            fetch posters.
-          </p>
+        <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8 lg:px-12">
+          <div className="flex flex-col gap-2 text-[11px] text-mute/70 sm:flex-row sm:items-center sm:justify-between">
+            <p>{t('MDLWrap — a love letter to finishing a drama at 3 a.m.')}</p>
+            <p>
+              {t(
+                'Not affiliated with MyDramaList. Your export stays on your device unless you choose to fetch posters.',
+              )}
+            </p>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line/60 pt-4 text-[11px] text-mute/70">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-mute/60">
+              {t('Credits')}
+            </span>
+            <a
+              href={GITHUB_PROFILE}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 text-bone/85 underline decoration-ember/50 underline-offset-4 transition-colors hover:text-ember sm:min-h-0"
+            >
+              GitHub · @Kh1zZ
+              <ExternalLink size={10} />
+            </a>
+            <a
+              href={WRAP_REPO}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 text-bone/85 underline decoration-ember/50 underline-offset-4 transition-colors hover:text-ember sm:min-h-0"
+            >
+              {t('MDLWrap source')}
+              <ExternalLink size={10} />
+            </a>
+            <a
+              href={EXPORTER_REPO}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 text-bone/85 underline decoration-ember/50 underline-offset-4 transition-colors hover:text-ember sm:min-h-0"
+            >
+              MDL Exporter
+              <ExternalLink size={10} />
+            </a>
+            <a
+              href={KURYANA_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 text-bone/85 underline decoration-ember/50 underline-offset-4 transition-colors hover:text-ember sm:min-h-0"
+            >
+              Kuryana {t('(poster enrichment)')}
+              <ExternalLink size={10} />
+            </a>
+            <span className="text-mute/50">{t('Built with React, Vite & Tailwind CSS')}</span>
+          </div>
         </div>
       </footer>
     </div>

@@ -9,7 +9,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { PeriodSelection } from '../lib/analytics';
-import { cn } from './Primitives';
+import { useI18n } from '../lib/i18n';
+import { LanguageToggle, cn } from './Primitives';
 
 type ViewMode = 'story' | 'dashboard';
 
@@ -40,25 +41,30 @@ export function TopBar({
   onOpenPosters: () => void;
   missingPosters: number;
 }) {
+  const { t, tp } = useI18n();
   const selectValue = selection === 'all' ? 'all' : String(selection);
   const postersLabel =
     missingPosters > 0
-      ? `Open poster studio — ${missingPosters} missing poster${missingPosters === 1 ? '' : 's'}`
-      : 'Open poster studio';
+      ? tp(
+          missingPosters,
+          'Open poster studio — {n} missing poster',
+          'Open poster studio — {n} missing posters',
+        )
+      : t('Open poster studio');
 
   const shareButton = (mobile: boolean) => (
     <button
       type="button"
       onClick={onShare}
-      title="Share summary card"
-      aria-label="Share summary card"
+      title={t('Share summary card')}
+      aria-label={t('Share summary card')}
       className={cn(
         'inline-flex items-center justify-center gap-1.5 rounded-full bg-ember font-semibold text-ink transition-all hover:bg-[#ffc66b] active:scale-[0.97]',
         mobile ? 'h-11 w-11' : 'hidden h-9 px-3.5 text-xs sm:inline-flex',
       )}
     >
       <Download size={14} />
-      <span className="hidden sm:inline">Share card</span>
+      <span className="hidden sm:inline">{t('Share card')}</span>
     </button>
   );
 
@@ -74,7 +80,7 @@ export function TopBar({
       )}
     >
       <ImagePlus size={15} className={mobile ? '' : 'lg:size-[13px]'} />
-      {!mobile ? <span className="hidden lg:inline">Posters</span> : null}
+      {!mobile ? <span className="hidden lg:inline">{t('Posters')}</span> : null}
       {missingPosters > 0 ? (
         <span
           className={cn(
@@ -94,8 +100,8 @@ export function TopBar({
     <button
       type="button"
       onClick={onNewFile}
-      title="Upload a new export"
-      aria-label="Upload a new export"
+      title={t('Upload a new export')}
+      aria-label={t('Upload a new export')}
       className={cn(
         'items-center justify-center gap-1.5 rounded-full border border-line text-mute transition-colors hover:border-line-strong hover:text-bone active:scale-[0.97]',
         mobile
@@ -104,7 +110,7 @@ export function TopBar({
       )}
     >
       <RotateCcw size={15} className={mobile ? '' : 'lg:size-[13px]'} />
-      {!mobile ? <span className="hidden lg:inline">New file</span> : null}
+      {!mobile ? <span className="hidden lg:inline">{t('New file')}</span> : null}
     </button>
   );
 
@@ -117,7 +123,7 @@ export function TopBar({
             type="button"
             onClick={onHome}
             className="inline-flex h-11 min-w-11 shrink-0 items-center gap-2 rounded-full text-left sm:h-9"
-            aria-label="Back to MDLWrap landing"
+            aria-label={t('Back to MDLWrap landing')}
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ember text-ink sm:h-8 sm:w-8">
               <Film size={16} strokeWidth={2.2} />
@@ -137,7 +143,7 @@ export function TopBar({
             {isSample ? (
               <span className="hidden items-center gap-1 rounded-full border border-ember/25 bg-ember/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ember md:inline-flex">
                 <Sparkles size={9} />
-                Sample
+                {t('Sample')}
               </span>
             ) : null}
           </div>
@@ -149,7 +155,7 @@ export function TopBar({
           </div>
         </div>
 
-        {/* Row 2 on phones: timeframe + view toggle. Inline on desktop. */}
+        {/* Row 2 on phones: timeframe + view toggle + language. Inline on desktop. */}
         <div className="flex min-w-0 items-center gap-2 sm:flex-none sm:gap-2.5">
           <div className="relative flex min-w-0 flex-1 items-center sm:flex-none">
             <CalendarDays
@@ -158,7 +164,7 @@ export function TopBar({
               aria-hidden="true"
             />
             <select
-              aria-label="Select recap timeframe"
+              aria-label={t('Select recap timeframe')}
               value={selectValue}
               onChange={(event) => {
                 const value = event.target.value;
@@ -166,7 +172,7 @@ export function TopBar({
               }}
               className="h-12 w-full min-w-0 appearance-none rounded-full border border-line bg-white/[0.04] pl-7 pr-7 font-mono text-base font-medium text-bone transition-colors hover:border-line-strong focus-visible:outline-offset-2 sm:h-9 sm:w-auto sm:pl-8 sm:pr-8 sm:text-[11px]"
             >
-              <option value="all">All-Time</option>
+              <option value="all">{t('All-Time')}</option>
               {years.map((year) => (
                 <option key={year} value={String(year)}>
                   {year}
@@ -183,7 +189,7 @@ export function TopBar({
           <div
             className="inline-flex h-12 min-w-0 flex-1 items-center rounded-full border border-line bg-black/30 p-0 sm:h-9 sm:flex-none sm:p-0.5"
             role="group"
-            aria-label="View mode"
+            aria-label={t('View mode')}
           >
             <button
               type="button"
@@ -195,7 +201,7 @@ export function TopBar({
               )}
             >
               <Film size={12} className="hidden sm:block" />
-              Story
+              {t('Story')}
             </button>
             <button
               type="button"
@@ -207,9 +213,11 @@ export function TopBar({
               )}
             >
               <LayoutGrid size={12} className="hidden sm:block" />
-              Overview
+              {t('Overview')}
             </button>
           </div>
+
+          <LanguageToggle />
 
           <div className="hidden shrink-0 items-center gap-2 sm:flex">
             {postersButton(false)}

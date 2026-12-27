@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import type { FeaturedTitle } from '../lib/analytics';
+import { useI18n } from '../lib/i18n';
 import type { MdlItem, WatchStatus } from '../lib/schema';
 import {
   countMissingPosters,
@@ -61,6 +62,13 @@ interface PosterManagerProps {
   storageError: string | null;
 }
 
+interface EnrichSummary {
+  aborted: boolean;
+  found: number;
+  skipped: number;
+  failed: number;
+}
+
 export function PosterManager({
   open,
   onClose,
@@ -73,16 +81,17 @@ export function PosterManager({
   onImportPosters,
   storageError,
 }: PosterManagerProps) {
+  const { t, tp } = useI18n();
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [urlDraft, setUrlDraft] = useState('');
   const [rowError, setRowError] = useState<string | null>(null);
   const [rowBusy, setRowBusy] = useState(false);
   const [enriching, setEnriching] = useState(false);
   const [progress, setProgress] = useState<EnrichProgress | null>(null);
-  const [enrichSummary, setEnrichSummary] = useState<string | null>(null);
+  const [enrichSummary, setEnrichSummary] = useState<EnrichSummary | null>(null);
   const [enrichError, setEnrichError] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
-  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [importNotice, setImportNotice] = useState<number | null>(null);
 
   const cacheRef = useRef<KuryanaCache>({});
   const abortRef = useRef<AbortController | null>(null);
@@ -97,6 +106,7 @@ export function PosterManager({
     () => featuredItems.filter((item) => Boolean(overrides[itemKey(item)])).length,
     [featuredItems, overrides],
   );
+  const displayPeriod = periodLabel === 'All-Time' ? t('All-Time') : periodLabel;
 
   useEffect(() => {
     if (!open) return;
@@ -150,7 +160,7 @@ export function PosterManager({
   function handleSaveUrl(item: MdlItem) {
     const url = normalizePosterUrl(urlDraft);
     if (!url) {
-      setRowError('Paste a direct image URL starting with https:// — or upload an image file.');
+      setRowError(t('Paste a direct image URL starting with https:// — or upload an image file.'));
       return;
     }
     onSetPoster(itemKey(item), url);
@@ -168,7 +178,9 @@ export function PosterManager({
       onSetPoster(itemKey(item), dataUrl);
       setEditingKey(null);
     } catch (error) {
-      setRowError(error instanceof Error ? error.message : 'Could not read that image.');
+      setRowError(
+        error instanceof Error ? t(error.message) : t('Could not read that image.'),
+      );
     } finally {
       setRowBusy(false);
     }
@@ -189,10 +201,17 @@ export function PosterManager({
       setEditingKey(null);
     } else if (result.status === 'missing') {
       setRowError(
-        'Kuryana has no poster for this title. Try pasting an image URL or uploading a file.',
+        t('Kuryana has no poster for this title. Try pasting an image URL or uploading a file.'),
       );
     } else {
-      setRowError(result.message ?? 'Could not reach Kuryana. Try again in a moment.');
+      const errorMessage = result.message?.startsWith('Kuryana responded with ')
+        ? t('Kuryana responded with {status}', {
+            status: result.message.replace('Kuryana responded with ', ''),
+          })
+        : result.message
+          ? t(result.message)
+          : t('Could not reach Kuryana. Try again in a moment.');
+      setRowError(errorMessage);
     }
     setRowBusy(false);
   }
@@ -213,14 +232,18 @@ export function PosterManager({
       });
       cacheRef.current = result.cache;
       saveKuryanaCache(result.cache);
-      const parts = [`Found ${result.found} poster${result.found === 1 ? '' : 's'}`];
-      if (result.skipped) parts.push(`${result.skipped} not found`);
-      if (result.failed) parts.push(`${result.failed} failed`);
-      setEnrichSummary(
-        result.aborted ? `Stopped early. ${parts.join(' · ')}.` : `${parts.join(' · ')}.`,
-      );
+      setEnrichSummary({
+        aborted: result.aborted,
+        found: result.found,
+        skipped: result.skipped,
+        failed: result.failed,
+      });
     } catch (error) {
-      setEnrichError(error instanceof Error ? error.message : 'Could not reach Kuryana.');
+      setEnrichError(
+        error instanceof Error && error.message !== 'The operation was aborted.'
+          ? t(error.message)
+          : t('Could not reach Kuryana.'),
+      );
     } finally {
       setEnriching(false);
       abortRef.current = null;
@@ -251,20 +274,30 @@ export function PosterManager({
       const text = await file.text();
       const parsed = parsePosterPack(text);
       if (!parsed) {
-        setImportError('That file is not an MDLWrap poster pack.');
+        setImportError(t('That file is not an MDLWrap poster pack.'));
         return;
       }
       const count = Object.keys(parsed).length;
       if (!count) {
-        setImportError('That poster pack has no usable poster URLs.');
+        setImportError(t('That poster pack has no usable poster URLs.'));
         return;
       }
       onImportPosters(parsed);
-      setImportNotice(`Imported ${count} poster${count === 1 ? '' : 's'}.`);
+      setImportNotice(count);
     } catch {
-      setImportError('Could not read that file.');
+      setImportError(t('Could not read that file.'));
     }
   }
+
+  const summaryText = enrichSummary
+    ? `${enrichSummary.aborted ? `${t('Stopped early.')} ` : ''}${tp(
+        enrichSummary.found,
+        'Found {n} poster',
+        'Found {n} posters',
+      )}${enrichSummary.skipped ? ` · ${t('{n} not found', { n: enrichSummary.skipped })}` : ''}${
+        enrichSummary.failed ? ` · ${t('{n} failed', { n: enrichSummary.failed })}` : ''
+      }.`
+    : '';
 
   return (
     <AnimatePresence>
@@ -293,24 +326,26 @@ export function PosterManager({
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-ember">
                   <ImagePlus size={12} />
-                  Poster studio
-                  <span className="text-mute/70">· {periodLabel}</span>
+                  {t('Poster studio')}
+                  <span className="text-mute/70">· {displayPeriod}</span>
                 </p>
                 <h2
                   id="poster-manager-title"
                   className="mt-0.5 font-display text-xl leading-tight text-bone sm:mt-1 sm:text-3xl"
                 >
-                  Make the featured posters look right.
+                  {t('Make the featured posters look right.')}
                 </h2>
                 <p className="mt-1 hidden text-xs leading-relaxed text-mute sm:block">
-                  Only titles that show a poster in your {periodLabel} wrap — top picks, most
-                  watched, and hot takes. The rest of the wrap is listed at the bottom.
+                  {t(
+                    'Only titles that show a poster in your {period} wrap — top picks, most watched, and hot takes. The rest of the wrap is listed at the bottom.',
+                    { period: displayPeriod },
+                  )}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={closeDialog}
-                aria-label="Close poster studio"
+                aria-label={t('Close poster studio')}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-mute transition-colors hover:border-line-strong hover:text-bone active:scale-[0.96] sm:h-9 sm:w-9"
               >
                 <X size={17} className="sm:size-4" />
@@ -328,7 +363,7 @@ export function PosterManager({
                       className="inline-flex h-11 items-center gap-2 rounded-full border border-rose/40 bg-rose/10 px-4 text-xs font-medium text-rose transition-colors hover:bg-rose/15 sm:h-9"
                     >
                       <Square size={12} />
-                      Stop fetching
+                      {t('Stop fetching')}
                     </button>
                   ) : (
                     <button
@@ -338,15 +373,19 @@ export function PosterManager({
                       className="inline-flex h-11 items-center gap-2 rounded-full border border-ember/35 bg-ember/10 px-4 text-xs font-medium text-ember transition-colors hover:bg-ember/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:h-9"
                     >
                       <Sparkles size={13} />
-                      Fetch missing via Kuryana
+                      {t('Fetch missing via Kuryana')}
                     </button>
                   )}
                   <span className="text-[11px] text-mute">
                     {missingCount === 0
                       ? featured.length === 0
-                        ? 'Nothing featured in this wrap.'
-                        : 'Every featured poster is set.'
-                      : `${missingCount} of ${featured.length} featured poster${featured.length === 1 ? '' : 's'} missing`}
+                        ? t('Nothing featured in this wrap.')
+                        : t('Every featured poster is set.')
+                      : t('{missing} of {total} featured {posters} missing', {
+                          missing: missingCount,
+                          total: featured.length,
+                          posters: tp(featured.length, 'poster', 'posters'),
+                        })}
                   </span>
                 </div>
               </div>
@@ -357,14 +396,19 @@ export function PosterManager({
                     <span>
                       {enriching
                         ? progress && progress.total > 0
-                          ? `Fetching ${progress.done}/${progress.total}…`
-                          : 'Checking cache…'
-                        : 'Last fetch'}
+                          ? t('Fetching {done}/{total}…', {
+                              done: progress.done,
+                              total: progress.total,
+                            })
+                          : t('Checking cache…')
+                        : t('Last fetch')}
                     </span>
                     {progress ? (
                       <span className="tabular">
-                        {progress.found} found
-                        {progress.failed ? ` · ${progress.failed} failed` : ''}
+                        {t('{n} found', { n: progress.found })}
+                        {progress.failed
+                          ? ` · ${t('{n} failed', { n: progress.failed })}`
+                          : ''}
                       </span>
                     ) : null}
                   </div>
@@ -385,15 +429,15 @@ export function PosterManager({
               ) : null}
 
               <p className="text-[10px] leading-relaxed text-mute/70">
-                Unofficial MDL scraper at{' '}
-                <span className="font-mono text-mute">kuryana.tbdh.app</span> — sends only missing
-                featured titles&apos; slugs, only when you tap fetch.
+                {t('Unofficial MDL scraper at')}{' '}
+                <span className="font-mono text-mute">kuryana.tbdh.app</span>{' '}
+                {t("— sends only missing featured titles' slugs, only when you tap fetch.")}
               </p>
 
-              {enrichSummary ? (
+              {summaryText ? (
                 <p className="flex items-start gap-2 rounded-xl border border-sage/20 bg-sage/[0.06] px-3 py-2 text-xs leading-relaxed text-sage">
                   <Check size={14} className="mt-0.5 shrink-0" />
-                  <span>{enrichSummary}</span>
+                  <span>{summaryText}</span>
                 </p>
               ) : null}
               {enrichError ? (
@@ -411,7 +455,7 @@ export function PosterManager({
                   className="flex items-start gap-2 rounded-xl border border-rose/25 bg-rose/[0.08] px-3 py-2 text-xs leading-relaxed text-rose"
                 >
                   <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-                  <span>{storageError}</span>
+                  <span>{t(storageError)}</span>
                 </p>
               ) : null}
             </div>
@@ -423,10 +467,14 @@ export function PosterManager({
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-white/[0.03] text-mute">
                     <ImagePlus size={20} />
                   </span>
-                  <p className="mt-3 text-sm font-medium text-bone">No featured posters in this wrap</p>
+                  <p className="mt-3 text-sm font-medium text-bone">
+                    {t('No featured posters in this wrap')}
+                  </p>
                   <p className="mt-1 max-w-sm text-xs leading-relaxed text-mute">
-                    Titles only get a poster here when they appear as a top pick, most watched, or
-                    hot take in your {periodLabel} wrap.
+                    {t(
+                      'Titles only get a poster here when they appear as a top pick, most watched, or hot take in your {period} wrap.',
+                      { period: displayPeriod },
+                    )}
                   </p>
                 </div>
               ) : (
@@ -437,7 +485,7 @@ export function PosterManager({
                     const override = overrides[key];
                     const poster = resolvePoster(item, overrides);
                     const editing = editingKey === key;
-                    const meta = [item.year ?? null, item.type, STATUS_LABELS[item.status]]
+                    const meta = [item.year ?? null, item.type, t(STATUS_LABELS[item.status])]
                       .filter(Boolean)
                       .join(' · ');
                     return (
@@ -460,7 +508,7 @@ export function PosterManager({
                               {item.title}
                             </p>
                             <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-ember/90">
-                              {entry.label}
+                              {t(entry.label)}
                             </p>
                             <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-mute">
                               {meta}
@@ -476,10 +524,10 @@ export function PosterManager({
                               )}
                             >
                               {override
-                                ? 'Custom poster'
+                                ? t('Custom poster')
                                 : poster
-                                  ? 'From export'
-                                  : 'Missing poster'}
+                                  ? t('From export')
+                                  : t('Missing poster')}
                             </p>
                           </div>
                           <button
@@ -489,7 +537,7 @@ export function PosterManager({
                             className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-xs font-medium text-bone/90 transition-colors hover:border-ember/40 hover:text-bone active:scale-[0.97] sm:h-9"
                           >
                             <ImagePlus size={13} />
-                            {override ? 'Edit' : 'Add'}
+                            {override ? t('Edit') : t('Add')}
                           </button>
                         </div>
 
@@ -514,7 +562,9 @@ export function PosterManager({
                                     }
                                   }}
                                   placeholder="https://…/poster.jpg"
-                                  aria-label={`Poster image URL for ${item.title}`}
+                                  aria-label={t('Poster image URL for {title}', {
+                                    title: item.title,
+                                  })}
                                   className="h-12 w-full rounded-xl border border-line bg-black/30 pl-9 pr-3 text-base text-bone placeholder:text-mute/60 focus-visible:outline-offset-2 sm:h-10 sm:text-sm"
                                 />
                               </div>
@@ -524,7 +574,7 @@ export function PosterManager({
                                 disabled={rowBusy}
                                 className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-bone px-4 text-sm font-semibold text-ink transition-colors hover:bg-white active:scale-[0.98] disabled:opacity-50 sm:h-10 sm:text-xs"
                               >
-                                Save URL
+                                {t('Save URL')}
                               </button>
                             </div>
 
@@ -540,7 +590,7 @@ export function PosterManager({
                                 ) : (
                                   <Upload size={13} />
                                 )}
-                                Upload image
+                                {t('Upload image')}
                                 <input
                                   type="file"
                                   accept="image/*"
@@ -560,7 +610,7 @@ export function PosterManager({
                                 className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-3.5 text-xs font-medium text-bone/90 transition-colors hover:border-ember/40 hover:text-bone active:scale-[0.97] disabled:opacity-50 sm:h-9"
                               >
                                 <Sparkles size={13} className="text-ember" />
-                                Fetch via Kuryana
+                                {t('Fetch via Kuryana')}
                               </button>
 
                               {item.url ? (
@@ -570,7 +620,7 @@ export function PosterManager({
                                   rel="noreferrer"
                                   className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line px-3.5 text-xs font-medium text-bone/90 transition-colors hover:border-ember/40 hover:text-bone sm:h-9"
                                 >
-                                  Open on MDL
+                                  {t('Open on MDL')}
                                   <ExternalLink size={12} />
                                 </a>
                               ) : null}
@@ -586,7 +636,7 @@ export function PosterManager({
                                   className="inline-flex h-11 items-center gap-1.5 rounded-full border border-rose/25 px-3.5 text-xs font-medium text-rose transition-colors hover:bg-rose/10 active:scale-[0.97] sm:h-9"
                                 >
                                   <Trash2 size={13} />
-                                  Remove custom
+                                  {t('Remove custom')}
                                 </button>
                               ) : null}
                             </div>
@@ -601,9 +651,9 @@ export function PosterManager({
                               </p>
                             ) : (
                               <p className="text-[10px] leading-relaxed text-mute/70">
-                                Tip: on MyDramaList, right-click a poster and choose “Copy image
-                                address” to paste its URL here. Uploaded images are resized and
-                                stored in this browser.
+                                {t(
+                                  'Tip: on MyDramaList, right-click a poster and choose “Copy image address” to paste its URL here. Uploaded images are resized and stored in this browser.',
+                                )}
                               </p>
                             )}
                           </div>
@@ -620,7 +670,7 @@ export function PosterManager({
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-xs font-medium text-bone/90 transition-colors hover:bg-white/[0.03] active:bg-white/[0.04] sm:min-h-0 sm:py-2 [&::-webkit-details-marker]:hidden">
                     <span className="flex min-w-0 items-center gap-2">
                       <List size={14} className="shrink-0 text-mute" />
-                      <span className="truncate">Other titles in this wrap</span>
+                      <span className="truncate">{t('Other titles in this wrap')}</span>
                       <span className="shrink-0 font-mono text-[10px] text-mute">
                         ({otherItems.length})
                       </span>
@@ -632,8 +682,10 @@ export function PosterManager({
                   </summary>
                   <div className="border-t border-line px-3 py-3">
                     <p className="mb-2.5 text-[10px] leading-relaxed text-mute/70">
-                      These titles don&apos;t display a poster in your {periodLabel} wrap, so
-                      they&apos;re just listed here for reference.
+                      {t(
+                        "These titles don't display a poster in your {period} wrap, so they're just listed here for reference.",
+                        { period: displayPeriod },
+                      )}
                     </p>
                     {otherItems.length ? (
                       <ul className="grid gap-x-5 gap-y-1.5 text-xs text-mute sm:grid-cols-2">
@@ -651,7 +703,9 @@ export function PosterManager({
                       </ul>
                     ) : (
                       <p className="text-xs text-mute">
-                        Every title in your {periodLabel} wrap is already featured.
+                        {t('Every title in your {period} wrap is already featured.', {
+                          period: displayPeriod,
+                        })}
                       </p>
                     )}
                   </div>
@@ -662,7 +716,10 @@ export function PosterManager({
             {/* Footer */}
             <div className="flex flex-col gap-2 border-t border-line px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-3">
               <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-mute">
-                {customCount} custom · {missingCount} missing
+                {t('{custom} custom · {missing} missing', {
+                  custom: customCount,
+                  missing: missingCount,
+                })}
               </p>
               <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                 <button
@@ -672,8 +729,8 @@ export function PosterManager({
                   className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-line px-2.5 text-xs font-medium text-bone/90 transition-colors hover:border-ember/40 hover:text-bone active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3.5"
                 >
                   <Download size={13} />
-                  <span className="sm:hidden">Export pack</span>
-                  <span className="hidden sm:inline">Export poster pack</span>
+                  <span className="sm:hidden">{t('Export pack')}</span>
+                  <span className="hidden sm:inline">{t('Export poster pack')}</span>
                 </button>
                 <button
                   type="button"
@@ -681,15 +738,15 @@ export function PosterManager({
                   className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-line px-2.5 text-xs font-medium text-bone/90 transition-colors hover:border-ember/40 hover:text-bone active:scale-[0.97] sm:h-9 sm:px-3.5"
                 >
                   <Upload size={13} />
-                  <span className="sm:hidden">Import pack</span>
-                  <span className="hidden sm:inline">Import poster pack</span>
+                  <span className="sm:hidden">{t('Import pack')}</span>
+                  <span className="hidden sm:inline">{t('Import poster pack')}</span>
                 </button>
                 <input
                   ref={importInputRef}
                   type="file"
                   accept=".json,application/json"
                   className="sr-only"
-                  aria-label="Import poster pack JSON"
+                  aria-label={t('Import poster pack JSON')}
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     void handleImportPack(file);
@@ -702,8 +759,10 @@ export function PosterManager({
                   {importError}
                 </p>
               ) : null}
-              {importNotice ? (
-                <p className="w-full text-xs text-sage sm:order-last">{importNotice}</p>
+              {importNotice !== null ? (
+                <p className="w-full text-xs text-sage sm:order-last">
+                  {tp(importNotice, 'Imported {n} poster.', 'Imported {n} posters.')}
+                </p>
               ) : null}
             </div>
           </motion.div>

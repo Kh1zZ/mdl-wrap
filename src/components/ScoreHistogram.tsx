@@ -1,12 +1,14 @@
 import type { RatingBucket } from '../lib/analytics';
+import { useI18n } from '../lib/i18n';
 import { cn } from './Primitives';
 
 export function ScoreHistogram({ buckets }: { buckets: RatingBucket[] }) {
+  const { t } = useI18n();
   const max = Math.max(1, ...buckets.map((bucket) => bucket.count));
   const total = buckets.reduce((sum, bucket) => sum + bucket.count, 0);
 
   if (total === 0) {
-    return <p className="text-sm text-mute">No ratings yet — every score is still a blank page.</p>;
+    return <p className="text-sm text-mute">{t('No ratings yet — every score is still a blank page.')}</p>;
   }
 
   return (
@@ -38,8 +40,8 @@ export function ScoreHistogram({ buckets }: { buckets: RatingBucket[] }) {
         })}
       </div>
       <div className="mt-2 flex justify-between font-mono text-[9px] uppercase tracking-[0.14em] text-mute/50">
-        <span>Harsh</span>
-        <span>Generous</span>
+        <span>{t('Harsh')}</span>
+        <span>{t('Generous')}</span>
       </div>
     </div>
   );

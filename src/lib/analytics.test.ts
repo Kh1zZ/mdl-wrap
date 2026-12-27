@@ -172,13 +172,6 @@ describe('yearly analytics (2026)', () => {
     expect(a.hotTakes.unpopularOpinion?.diff).toBeCloseTo(-0.5, 1);
   });
 
-  it('computes fastest binge and slowest burn', () => {
-    expect(a.fastestBinge?.item.title).toBe('Exhuma');
-    expect(a.fastestBinge?.days).toBe(0);
-    expect(a.slowestBurn?.item.title).toBe('Mr. Sunshine');
-    expect(a.slowestBurn?.days).toBe(18);
-  });
-
   it('builds score distribution, persona, release era, completion and comparisons', () => {
     expect(a.ratingDistribution.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(18);
     expect(a.ratingDistribution[9].count).toBe(4);

@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { Globe } from 'lucide-react';
+import { useI18n, type Language } from '../lib/i18n';
 import type { MdlItem } from '../lib/schema';
 import type { FrequencyStat } from '../lib/analytics';
 import { formatRating, initials, titleHue } from '../lib/format';
@@ -7,6 +9,48 @@ import { usePosterOverrides } from '../lib/poster-context';
 
 export function cn(...values: Array<string | false | null | undefined>): string {
   return values.filter(Boolean).join(' ');
+}
+
+export function LanguageToggle({ className }: { className?: string }) {
+  const { lang, setLang, t } = useI18n();
+  const options: Language[] = ['en', 'id'];
+  const next: Language = lang === 'en' ? 'id' : 'en';
+  return (
+    <div className={cn('shrink-0', className)}>
+      {/* Phones: one compact toggle button to save header space. */}
+      <button
+        type="button"
+        onClick={() => setLang(next)}
+        aria-label={`${t('Switch language')}: ${next.toUpperCase()}`}
+        title={`${t('Switch language')}: ${next.toUpperCase()}`}
+        className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border border-line bg-black/25 px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-bone transition-colors hover:border-line-strong active:scale-[0.97] sm:hidden"
+      >
+        <Globe size={13} className="text-mute" />
+        {lang.toUpperCase()}
+      </button>
+      {/* Tablet and desktop: explicit EN / ID pill. */}
+      <div
+        role="group"
+        aria-label={t('Language')}
+        className="hidden h-9 items-center rounded-full border border-line bg-black/25 p-0.5 sm:inline-flex"
+      >
+        {options.map((code) => (
+          <button
+            key={code}
+            type="button"
+            onClick={() => setLang(code)}
+            aria-pressed={lang === code}
+            className={cn(
+              'inline-flex h-full min-w-10 items-center justify-center rounded-full px-3 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors',
+              lang === code ? 'bg-bone text-ink' : 'text-mute hover:text-bone',
+            )}
+          >
+            {code.toUpperCase()}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
@@ -47,6 +91,7 @@ export function ScoreBadge({
   className?: string;
   prefix?: string;
 }) {
+  const { t } = useI18n();
   if (score == null) {
     return (
       <span
@@ -55,7 +100,7 @@ export function ScoreBadge({
           className,
         )}
       >
-        Unrated
+        {t('Unrated')}
       </span>
     );
   }
@@ -83,6 +128,7 @@ export function Poster({
   showType?: boolean;
   compact?: boolean;
 }) {
+  const { t } = useI18n();
   const overrides = usePosterOverrides();
   const src = resolvePoster(item, overrides);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -99,7 +145,7 @@ export function Poster({
       {hasPoster ? (
         <img
           src={src as string}
-          alt={`Poster for ${item.title}`}
+          alt={t('Poster for {title}', { title: item.title })}
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setFailedSrc(src)}
@@ -114,7 +160,7 @@ export function Poster({
           style={{
             background: `linear-gradient(150deg, hsl(${hue} 42% 24%) 0%, hsl(${(hue + 38) % 360} 34% 13%) 55%, #0a0b0e 100%)`,
           }}
-          aria-label={`${item.title} poster fallback`}
+          aria-label={t('{title} poster fallback', { title: item.title })}
         >
           <div
             className="pointer-events-none absolute inset-0 opacity-25"
@@ -167,8 +213,9 @@ export function BarList({
   showScore?: boolean;
   compact?: boolean;
 }) {
+  const { t, tp } = useI18n();
   if (!items.length) {
-    return <EmptyNote>Not enough metadata for this one yet.</EmptyNote>;
+    return <EmptyNote>{t('Not enough metadata for this one yet.')}</EmptyNote>;
   }
   const max = Math.max(...items.map((item) => item.count), 1);
 
@@ -182,13 +229,13 @@ export function BarList({
               <span className="truncate text-sm font-medium text-bone">{item.name}</span>
               {showScore && item.avgScore != null ? (
                 <span className="hidden shrink-0 font-mono text-[10px] text-mute sm:inline">
-                  avg {formatRating(item.avgScore)}
+                  {t('avg {score}', { score: formatRating(item.avgScore) })}
                 </span>
               ) : null}
             </div>
             <span className="shrink-0 font-mono text-xs text-mute">
               {item.count}
-              <span className="text-mute/50"> {item.count === 1 ? 'title' : 'titles'}</span>
+              <span className="text-mute/50"> {tp(item.count, 'title', 'titles')}</span>
             </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
@@ -208,8 +255,9 @@ export function BarList({
 }
 
 export function Pills({ items, limit = 10 }: { items: FrequencyStat[]; limit?: number }) {
+  const { t } = useI18n();
   if (!items.length) {
-    return <EmptyNote>No tags to show here yet.</EmptyNote>;
+    return <EmptyNote>{t('No tags to show here yet.')}</EmptyNote>;
   }
   return (
     <div className="flex flex-wrap gap-1.5">

@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import type {
   ActorRoleMode,
-  BingeSpeedEntry,
   FrequencyStat,
   HotTakeEntry,
   TitlePick,
@@ -32,8 +31,8 @@ import {
   formatRating,
   formatRuntime,
   formatSigned,
-  pluralize,
 } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { MonthlyChart } from './MonthlyChart';
 import {
   BarList,
@@ -162,6 +161,7 @@ function PersonTile({
   icon: ReactNode;
   action?: ReactNode;
 }) {
+  const { t, tp } = useI18n();
   return (
     <div className="rounded-xl border border-line bg-black/20 p-3.5">
       <div className="flex items-center justify-between gap-2">
@@ -176,12 +176,14 @@ function PersonTile({
             {stat.name}
           </p>
           <p className="mt-1.5 font-mono text-[10px] text-mute">
-            {stat.count} {pluralize(stat.count, 'title')}
-            {stat.avgScore != null ? ` · avg ${formatRating(stat.avgScore)}` : ''}
+            {stat.count} {tp(stat.count, 'title', 'titles')}
+            {stat.avgScore != null
+              ? ` · ${t('avg {score}', { score: formatRating(stat.avgScore) })}`
+              : ''}
           </p>
         </>
       ) : (
-        <p className="mt-2 text-xs text-mute">No credits in this timeframe.</p>
+        <p className="mt-2 text-xs text-mute">{t('No credits in this timeframe.')}</p>
       )}
       {action ? <div className="mt-3">{action}</div> : null}
     </div>
@@ -189,6 +191,7 @@ function PersonTile({
 }
 
 function HotTakeMini({ entry, kind }: { entry: HotTakeEntry | null; kind: 'gem' | 'unpopular' }) {
+  const { t } = useI18n();
   const isGem = kind === 'gem';
   return (
     <div className="rounded-xl border border-line bg-black/20 p-3.5">
@@ -200,7 +203,7 @@ function HotTakeMini({ entry, kind }: { entry: HotTakeEntry | null; kind: 'gem' 
           )}
         >
           {isGem ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
-          {isGem ? 'Hidden gem' : 'Unpopular opinion'}
+          {isGem ? t('Hidden gem') : t('Unpopular opinion')}
         </span>
         {entry ? (
           <span
@@ -219,71 +222,44 @@ function HotTakeMini({ entry, kind }: { entry: HotTakeEntry | null; kind: 'gem' 
           <div className="min-w-0">
             <p className="text-xs font-medium leading-snug text-bone">{entry.item.title}</p>
             <p className="mt-1 font-mono text-[9px] text-mute">
-              You {formatRating(entry.score)} · MDL {formatRating(entry.globalScore)}
+              {t('You {mine} · MDL {global}', {
+                mine: formatRating(entry.score),
+                global: formatRating(entry.globalScore),
+              })}
             </p>
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-mute">Needs both scores.</p>
-      )}
-    </div>
-  );
-}
-
-function BingeRow({
-  label,
-  entry,
-  tone,
-}: {
-  label: string;
-  entry: BingeSpeedEntry | null;
-  tone: 'ember' | 'sky';
-}) {
-  return (
-    <div className="rounded-xl border border-line bg-black/20 p-3.5">
-      <p
-        className={cn(
-          'font-mono text-[9px] uppercase tracking-[0.14em]',
-          tone === 'ember' ? 'text-ember' : 'text-sky',
-        )}
-      >
-        {label}
-      </p>
-      {entry ? (
-        <>
-          <p className="mt-1.5 truncate text-sm font-medium text-bone">{entry.item.title}</p>
-          <p className="mt-1 font-mono text-[10px] text-mute">
-            {entry.days === 0 ? 'Same day' : `${entry.days} ${pluralize(entry.days, 'day')}`}
-            {entry.episodes > 0 ? ` · ${entry.episodes} eps` : ' · Movie'}
-          </p>
-        </>
-      ) : (
-        <p className="mt-1.5 text-xs text-mute">No dated title.</p>
+        <p className="mt-2 text-xs text-mute">{t('Needs both scores.')}</p>
       )}
     </div>
   );
 }
 
 export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange }: DashboardProps) {
+  const { t, tp } = useI18n();
   const actor = actorRole === 'main' ? a.favoriteActorMain : a.favoriteActorAll;
   const isEst = a.dataQuality.estimatedDurationCount > 0;
   const completionPct = a.completion.completionRate ?? 0;
+  const displayPeriod = a.periodLabel === 'All-Time' ? t('All-Time') : a.periodLabel;
+  const estCount = a.dataQuality.estimatedDurationCount;
+  const otherCount = a.totals.otherInPeriod;
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 pb-14 pt-4 sm:px-6 sm:pt-8 lg:px-8">
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <Eyebrow>Overview grid · {a.periodLabel}</Eyebrow>
+          <Eyebrow>{t('Overview grid · {period}', { period: displayPeriod })}</Eyebrow>
           <h1 className="mt-2 break-words font-display text-[2.1rem] leading-[0.95] tracking-tight text-bone sm:text-5xl">
-            @{username}'s full recap.
+            {t("@{username}'s full recap.", { username })}
           </h1>
           <p className="mt-2 text-sm text-mute">
-            All 12 core metrics and 10 bonus obsessions, in one place.
+            {t('All 12 core metrics and 10 bonus obsessions, in one place.')}
           </p>
         </div>
         <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-mute">
           <LayoutGrid size={13} className="text-ember" />
-          {formatInt(a.totals.totalWatched)} completed titles
+          {t('{n} completed titles', { n: formatInt(a.totals.totalWatched) })}
         </div>
       </div>
 
@@ -291,52 +267,64 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Big picture */}
         <DashCard
           className="md:col-span-8"
-          eyebrow="The big picture"
+          eyebrow={t('The big picture')}
           icon={<Film size={13} />}
           title={
             <>
-              You finished{' '}
+              {t('You finished')}{' '}
               <span className="italic text-ember">
-                {formatInt(a.totals.totalWatched)} {pluralize(a.totals.totalWatched, 'story', 'stories')}
+                {formatInt(a.totals.totalWatched)}{' '}
+                {tp(a.totals.totalWatched, 'story', 'stories')}
               </span>
               .
             </>
           }
           footer={
             <>
-              {a.totals.otherInPeriod > 0
-                ? `${a.totals.otherInPeriod} other ${pluralize(a.totals.otherInPeriod, 'title')} logged in this period (watching / dropped / on hold) are not counted as completed. `
-                : 'Only completed titles count as watched. Movies count as titles, not episodes. '}
+              {otherCount > 0
+                ? tp(
+                    otherCount,
+                    '{n} other title logged in this period (watching / dropped / on hold) is not counted as completed. ',
+                    '{n} other titles logged in this period (watching / dropped / on hold) are not counted as completed. ',
+                  )
+                : t('Only completed titles count as watched. Movies count as titles, not episodes. ')}
               {isEst
-                ? `Runtime is estimated for ${a.dataQuality.estimatedDurationCount} ${pluralize(a.dataQuality.estimatedDurationCount, 'title')} using type-based fallbacks.`
-                : 'All titles in this timeframe had real runtimes.'}
+                ? tp(
+                    estCount,
+                    'Runtime is estimated for {n} title using type-based fallbacks.',
+                    'Runtime is estimated for {n} titles using type-based fallbacks.',
+                  )
+                : t('All titles in this timeframe had real runtimes.')}
             </>
           }
         >
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
             {[
               {
-                label: 'Titles watched',
+                label: t('Titles watched'),
                 value: formatInt(a.totals.totalWatched),
-                sub: `${a.totals.movies} movies · ${a.totals.series} series`,
+                sub: t('{movies} movies · {series} series', {
+                  movies: a.totals.movies,
+                  series: a.totals.series,
+                }),
               },
               {
-                label: 'Watch time',
+                label: t('Watch time'),
                 value: `${isEst ? '≈' : ''}${formatHours(a.totals.totalHours)}h`,
                 sub: formatRuntime(a.totals.totalMinutes),
               },
               {
-                label: 'Episodes watched',
+                label: t('Episodes watched'),
                 value: formatInt(a.totals.episodesWatched),
                 sub:
                   a.totals.rewatchEpisodes > 0
-                    ? `incl. ${formatInt(a.totals.rewatchEpisodes)} rewatch eps`
-                    : 'movies excluded',
+                    ? t('incl. {n} rewatch eps', { n: formatInt(a.totals.rewatchEpisodes) })
+                    : t('movies excluded'),
               },
               {
-                label: 'Average rating',
+                label: t('Average rating'),
                 value: formatRating(a.totals.avgRating),
-                sub: `${formatInt(a.totals.ratedCount)} rated titles`,
+                sub: t('{n} rated titles', { n: formatInt(a.totals.ratedCount) }),
               },
             ].map((stat) => (
               <div key={stat.label} className="rounded-xl border border-line bg-black/20 p-3.5 sm:p-4">
@@ -366,16 +354,25 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Rating persona */}
         <DashCard
           className="md:col-span-4"
-          eyebrow="Rating persona & distribution"
+          eyebrow={t('Rating persona & distribution')}
           icon={<Star size={13} />}
-          title={a.ratingPersona?.label ?? 'The Unrated Mystery'}
+          title={t(a.ratingPersona?.label ?? 'The Unrated Mystery')}
           footer={
             a.totals.ratedCount > 0
-              ? `${a.totals.ratedCount} of ${a.totals.totalWatched} finished titles rated (${formatPct(a.totals.ratingCoverage)}). Unrated titles are excluded.`
-              : 'Unrated titles are excluded from averages, rankings and the histogram.'
+              ? t(
+                  '{rated} of {total} finished titles rated ({pct}). Unrated titles are excluded.',
+                  {
+                    rated: a.totals.ratedCount,
+                    total: a.totals.totalWatched,
+                    pct: formatPct(a.totals.ratingCoverage),
+                  },
+                )
+              : t('Unrated titles are excluded from averages, rankings and the histogram.')
           }
         >
-          <p className="text-sm leading-relaxed text-mute">{a.ratingPersona?.description}</p>
+          <p className="text-sm leading-relaxed text-mute">
+            {a.ratingPersona ? t(a.ratingPersona.description) : null}
+          </p>
           <div className="mt-5">
             <ScoreHistogram buckets={a.ratingDistribution} />
           </div>
@@ -384,9 +381,13 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Top genres */}
         <DashCard
           className="md:col-span-4"
-          eyebrow="Top 5 genres"
+          eyebrow={t('Top 5 genres')}
           icon={<Flame size={13} />}
-          title={a.topGenres[0] ? `Mostly ${a.topGenres[0].name}.` : 'Genres'}
+          title={
+            a.topGenres[0]
+              ? t('Mostly {name}.', { name: a.topGenres[0].name })
+              : t('Genres')
+          }
         >
           <BarList items={a.topGenres} />
         </DashCard>
@@ -394,9 +395,9 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Favorite country */}
         <DashCard
           className="md:col-span-4"
-          eyebrow="Favorite country"
+          eyebrow={t('Favorite country')}
           icon={<Globe2 size={13} />}
-          title={a.favoriteCountry ? a.favoriteCountry.name : 'Countries'}
+          title={a.favoriteCountry ? a.favoriteCountry.name : t('Countries')}
           action={
             a.favoriteCountry ? (
               <span className="font-mono text-xs text-ember">
@@ -404,7 +405,7 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
               </span>
             ) : null
           }
-          footer="Share of finished titles with country metadata."
+          footer={t('Share of finished titles with country metadata.')}
         >
           <BarList items={a.countries.slice(0, 5)} compact />
         </DashCard>
@@ -412,15 +413,19 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Networks + tags */}
         <DashCard
           className="md:col-span-4"
-          eyebrow="Networks & tropes"
+          eyebrow={t('Networks & tropes')}
           icon={<Tv size={13} />}
-          title={a.topNetworks[0] ? `Mostly ${a.topNetworks[0].name}.` : 'Platforms'}
+          title={
+            a.topNetworks[0]
+              ? t('Mostly {name}.', { name: a.topNetworks[0].name })
+              : t('Platforms')
+          }
         >
           <BarList items={a.topNetworks} compact />
           <div className="mt-5 border-t border-line pt-4">
             <p className="mb-3 flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
               <Sparkles size={11} className="text-ember" />
-              Top tropes &amp; tags
+              {t('Top tropes & tags')}
             </p>
             <Pills items={a.topTags} limit={12} />
           </div>
@@ -429,38 +434,49 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Movie of the Year */}
         <DashCard
           className="md:col-span-6"
-          eyebrow="Movie of the Year"
+          eyebrow={t('Movie of the Year')}
           icon={<Film size={13} />}
-          footer="Highest user-rated movie. Tie-break: MDL score, rewatches, most recent finish."
+          footer={t('Highest user-rated movie. Tie-break: MDL score, rewatches, most recent finish.')}
         >
           <TitleSpotlight
             picks={a.moviesOfYear}
-            emptyText="No rated movies in this timeframe."
+            emptyText={t('No rated movies in this timeframe.')}
           />
         </DashCard>
 
         {/* Series of the Year */}
         <DashCard
           className="md:col-span-6"
-          eyebrow="Series of the Year"
+          eyebrow={t('Series of the Year')}
           icon={<Tv size={13} />}
-          footer="Highest user-rated series or drama, plus the top-3 podium."
+          footer={t('Highest user-rated series or drama, plus the top-3 podium.')}
         >
           <TitleSpotlight
             picks={a.seriesOfYear}
-            emptyText="No rated series in this timeframe."
+            emptyText={t('No rated series in this timeframe.')}
           />
         </DashCard>
 
         {/* Most watched */}
         <DashCard
           className="md:col-span-4"
-          eyebrow={a.mostWatched.mode === 'rewatch' ? 'Most watched title' : 'Longest binge · rewatch fallback'}
+          eyebrow={
+            a.mostWatched.mode === 'rewatch'
+              ? t('Most watched title')
+              : t('Longest binge · rewatch fallback')
+          }
           icon={<Star size={13} />}
           footer={
             a.mostWatched.mode === 'binge'
-              ? 'No rewatches logged, so this is the title with the biggest total runtime.'
-              : `Includes ${a.mostWatched.episodes > 0 ? `${a.mostWatched.episodes} episodes and ` : ''}${formatRuntime(a.mostWatched.minutes)} of runtime.`
+              ? t('No rewatches logged, so this is the title with the biggest total runtime.')
+              : a.mostWatched.episodes > 0
+                ? t('Includes {episodes} episodes and {runtime} of runtime.', {
+                    episodes: a.mostWatched.episodes,
+                    runtime: formatRuntime(a.mostWatched.minutes),
+                  })
+                : t('Includes {runtime} of runtime.', {
+                    runtime: formatRuntime(a.mostWatched.minutes),
+                  })
           }
         >
           {a.mostWatched.item ? (
@@ -480,33 +496,42 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
                   {a.mostWatched.item.title}
                 </p>
                 <p className="mt-1.5 font-mono text-[10px] text-mute">
-                  {a.mostWatched.mode === 'rewatch' ? 'rewatches' : 'total runtime'}
-                  {a.mostWatched.episodes > 0 ? ` · ${a.mostWatched.episodes} eps` : ''}
+                  {a.mostWatched.mode === 'rewatch' ? t('rewatches') : t('total runtime')}
+                  {a.mostWatched.episodes > 0
+                    ? ` · ${t('{n} eps', { n: a.mostWatched.episodes })}`
+                    : ''}
                 </p>
               </div>
             </div>
           ) : (
-            <EmptyNote>Finish a title to unlock this card.</EmptyNote>
+            <EmptyNote>{t('Finish a title to unlock this card.')}</EmptyNote>
           )}
         </DashCard>
 
         {/* Monthly activity */}
         <DashCard
           className="md:col-span-8"
-          eyebrow="Monthly activity"
+          eyebrow={t('Monthly activity')}
           icon={<Clock size={13} />}
-          title={a.mostActiveMonth ? `${a.mostActiveMonth.fullLabel} was your peak month.` : 'Monthly pulse'}
+          title={
+            a.mostActiveMonth
+              ? t('{month} was your peak month.', { month: t(a.mostActiveMonth.fullLabel) })
+              : t('Monthly pulse')
+          }
           action={
             a.mostActiveMonth ? (
               <span className="rounded-full border border-ember/25 bg-ember/10 px-2.5 py-1 font-mono text-[10px] text-ember">
-                {a.mostActiveMonth.titles} titles · {formatInt(a.mostActiveMonth.episodes)} eps
+                {t('{titles} titles · {episodes} eps', {
+                  titles: a.mostActiveMonth.titles,
+                  episodes: formatInt(a.mostActiveMonth.episodes),
+                })}
               </span>
             ) : null
           }
           footer={
             a.selection === 'all'
-              ? 'All-Time view aggregates months across all years. Hover or tap a bar for details.'
-              : 'Based on date_finish. Hover or tap a bar for titles, episodes and hours.'
+              ? t('All-Time view aggregates months across all years. Hover or tap a bar for details.')
+              : t('Based on date_finish. Hover or tap a bar for titles, episodes and hours.')
           }
         >
           <MonthlyChart monthly={a.monthly} mostActiveMonth={a.mostActiveMonth} compact />
@@ -515,9 +540,9 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Hot takes */}
         <DashCard
           className="md:col-span-6"
-          eyebrow="Hot take · You vs MDL"
+          eyebrow={t('Hot take · You vs MDL')}
           icon={<Flame size={13} />}
-          title="Your boldest opinions."
+          title={t('Your boldest opinions.')}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <HotTakeMini entry={a.hotTakes.hiddenGem} kind="gem" />
@@ -528,66 +553,66 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* People */}
         <DashCard
           className="md:col-span-6"
-          eyebrow="Favorite people"
+          eyebrow={t('Favorite people')}
           icon={<Users size={13} />}
-          title="Who kept showing up."
-          footer="Most frequent credits, tie-broken by average score. Supporting Actor MVP uses Support Role credits."
+          title={t('Who kept showing up.')}
+          footer={t(
+            'Most frequent credits, tie-broken by average score. Supporting Actor MVP uses Support Role credits.',
+          )}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <PersonTile
-              label="Director"
+              label={t('Director')}
               stat={a.favoriteDirector}
               icon={<Award size={11} />}
             />
             <PersonTile
-              label="Actor"
+              label={t('Actor')}
               stat={actor}
               icon={<Star size={11} />}
               action={
                 <SegmentedControl
-                  ariaLabel="Actor role filter"
+                  ariaLabel={t('Actor role filter')}
                   value={actorRole}
                   onChange={onActorRoleChange}
                   options={[
-                    { value: 'main', label: 'Main' },
-                    { value: 'all', label: 'All' },
+                    { value: 'main', label: t('Main') },
+                    { value: 'all', label: t('All') },
                   ]}
                 />
               }
             />
             <PersonTile
-              label="Supporting actor MVP"
+              label={t('Supporting actor MVP')}
               stat={a.supportingActorMVP}
               icon={<Users size={11} />}
             />
             <PersonTile
-              label="Screenwriter"
+              label={t('Screenwriter')}
               stat={a.favoriteScreenwriter}
               icon={<PenLine size={11} />}
             />
           </div>
         </DashCard>
 
-        {/* Speed & release era */}
+        {/* Release era */}
         <DashCard
           className="md:col-span-6"
-          eyebrow="Binge speed & release era"
+          eyebrow={t('Release era')}
           icon={<Clock size={13} />}
-          title="Fast burns, slow builds, old souls."
+          title={t('Your watchlist travelled through time.')}
         >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <BingeRow label="Fastest binge" entry={a.fastestBinge} tone="ember" />
-            <BingeRow label="Slowest burn" entry={a.slowestBurn} tone="sky" />
-          </div>
-          <div className="mt-3 rounded-xl border border-line bg-black/20 p-3.5">
+          <div className="rounded-xl border border-line bg-black/20 p-3.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
-                Release era · {a.releaseEra.eraYear}
+                {t('Release era · {year}', { year: a.releaseEra.eraYear })}
               </p>
               {a.releaseEra.oldestTitle ? (
                 <p className="truncate text-[10px] text-mute/75">
-                  Oldest: <span className="text-bone">{a.releaseEra.oldestTitle.title}</span> (
-                  {a.releaseEra.oldestTitle.year})
+                  {t('Oldest: {title} ({year})', {
+                    title: a.releaseEra.oldestTitle.title,
+                    year: a.releaseEra.oldestTitle.year,
+                  })}
                 </p>
               ) : null}
             </div>
@@ -598,10 +623,13 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
                     {formatPct(a.releaseEra.currentYearPct)}
                   </p>
                   <p className="text-xs text-mute">
-                    released in {a.releaseEra.eraYear} ·{' '}
-                    <span className="text-bone">{formatPct(a.releaseEra.olderPct)}</span> older
-                    classics
-                    {a.releaseEra.newerCount > 0 ? ` · ${a.releaseEra.newerCount} newer` : ''}
+                    {t('released in {year} · {older} older classics', {
+                      year: a.releaseEra.eraYear,
+                      older: formatPct(a.releaseEra.olderPct),
+                    })}
+                    {a.releaseEra.newerCount > 0
+                      ? ` · ${t('{n} newer', { n: a.releaseEra.newerCount })}`
+                      : ''}
                   </p>
                 </div>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
@@ -612,7 +640,7 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
                 </div>
               </>
             ) : (
-              <p className="mt-2 text-xs text-mute">No release years available.</p>
+              <p className="mt-2 text-xs text-mute">{t('No release years available.')}</p>
             )}
           </div>
         </DashCard>
@@ -620,14 +648,16 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Completion */}
         <DashCard
           className="md:col-span-6"
-          eyebrow="Completion rate & watchlist"
+          eyebrow={t('Completion rate & watchlist')}
           icon={<Bookmark size={13} />}
           title={
             a.completion.completionRate !== null
-              ? `${formatPct(a.completion.completionRate)} completion rate.`
-              : 'No finished-or-dropped titles yet.'
+              ? t('{pct} completion rate.', { pct: formatPct(a.completion.completionRate) })
+              : t('No finished-or-dropped titles yet.')
           }
-          footer="Completion rate compares completed vs dropped in this timeframe. Watchlist counts come from your full export."
+          footer={t(
+            'Completion rate compares completed vs dropped in this timeframe. Watchlist counts come from your full export.',
+          )}
         >
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div
@@ -646,27 +676,27 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
                     : formatPct(a.completion.completionRate)}
                 </span>
                 <span className="mt-0.5 font-mono text-[8px] uppercase tracking-[0.12em] text-mute">
-                  completed
+                  {t('completed')}
                 </span>
               </div>
             </div>
             <div className="grid flex-1 grid-cols-2 gap-2.5">
               {[
-                { label: 'Completed', value: a.completion.completed, tone: 'text-sage' },
-                { label: 'Dropped', value: a.completion.dropped, tone: 'text-rose' },
+                { label: t('Completed'), value: a.completion.completed, tone: 'text-sage' },
+                { label: t('Dropped'), value: a.completion.dropped, tone: 'text-rose' },
                 {
-                  label: 'TBW mountain',
+                  label: t('TBW mountain'),
                   value: a.completion.watchlist.planToWatch,
                   tone: 'text-ember',
                 },
                 {
-                  label: 'Watching now',
+                  label: t('Watching now'),
                   value: a.completion.watchlist.watching,
                   tone: 'text-sky',
                 },
-                { label: 'On hold', value: a.completion.watchlist.onHold, tone: 'text-bone' },
+                { label: t('On hold'), value: a.completion.watchlist.onHold, tone: 'text-bone' },
                 {
-                  label: 'Not interested',
+                  label: t('Not interested'),
                   value: a.completion.watchlist.notInterested,
                   tone: 'text-mute',
                 },
@@ -687,10 +717,12 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
         {/* Fun comparisons */}
         <DashCard
           className="md:col-span-12"
-          eyebrow="Fun watch-time comparisons"
+          eyebrow={t('Fun watch-time comparisons')}
           icon={<Clock size={13} />}
-          title="The hours, in perspective."
-          footer="Conversions use round numbers: 24-hour days, 7-hour Jakarta–Seoul flights, 40-hour work weeks, 2-hour feature films."
+          title={t('The hours, in perspective.')}
+          footer={t(
+            'Conversions use round numbers: 24-hour days, 7-hour Jakarta–Seoul flights, 40-hour work weeks, 2-hour feature films.',
+          )}
         >
           {a.funComparisons.length ? (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -710,20 +742,20 @@ export function Dashboard({ analytics: a, username, actorRole, onActorRoleChange
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-mute">
-                        {comparison.sublabel}
+                        {t(comparison.sublabel)}
                       </span>
                       <Icon size={14} className="text-ember" />
                     </div>
                     <p className="mt-3 font-display text-4xl leading-none text-bone sm:text-5xl">
                       {comparison.value}
                     </p>
-                    <p className="mt-2 text-xs leading-snug text-mute">{comparison.label}</p>
+                    <p className="mt-2 text-xs leading-snug text-mute">{t(comparison.label)}</p>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <EmptyNote>No watch time yet to compare.</EmptyNote>
+            <EmptyNote>{t('No watch time yet to compare.')}</EmptyNote>
           )}
         </DashCard>
       </div>

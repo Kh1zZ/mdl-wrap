@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { MonthStat } from '../lib/analytics';
 import { formatHours, formatInt } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { cn } from './Primitives';
 
 export function MonthlyChart({
@@ -12,6 +13,7 @@ export function MonthlyChart({
   mostActiveMonth: MonthStat | null;
   compact?: boolean;
 }) {
+  const { t, tp } = useI18n();
   const pinnedDefault = mostActiveMonth?.month ?? 0;
   const [hovered, setHovered] = useState<number | null>(null);
   const [pinned, setPinned] = useState<number>(pinnedDefault);
@@ -26,7 +28,7 @@ export function MonthlyChart({
         <div
           className={cn('flex items-end gap-2', compact ? 'h-36' : 'h-48 sm:h-52')}
           role="group"
-          aria-label="Monthly activity chart"
+          aria-label={t('Monthly activity chart')}
         >
           {monthly.map((month, index) => {
             const isActive = index === activeIndex;
@@ -44,7 +46,15 @@ export function MonthlyChart({
                 onFocus={() => setHovered(index)}
                 onBlur={() => setHovered(null)}
                 onClick={() => setPinned(index)}
-                aria-label={`${month.fullLabel}: ${month.titles} titles, ${formatInt(month.episodes)} episodes, ${formatHours(month.hours)} hours`}
+                aria-label={t(
+                  '{month}: {titles} titles, {episodes} episodes, {hours} hours',
+                  {
+                    month: t(month.fullLabel),
+                    titles: month.titles,
+                    episodes: formatInt(month.episodes),
+                    hours: formatHours(month.hours),
+                  },
+                )}
                 aria-pressed={pinned === index}
                 className="group relative flex h-full min-w-0 flex-1 flex-col justify-end rounded-t-md focus-visible:outline-offset-4"
               >
@@ -56,13 +66,16 @@ export function MonthlyChart({
                     )}
                   >
                     <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ember">
-                      {month.fullLabel}
+                      {t(month.fullLabel)}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-bone">
-                      {month.titles} {month.titles === 1 ? 'title' : 'titles'}
+                      {month.titles} {tp(month.titles, 'title', 'titles')}
                     </p>
                     <p className="font-mono text-[10px] text-mute">
-                      {formatInt(month.episodes)} eps · {formatHours(month.hours)}h
+                      {t('{episodes} eps · {hours}h', {
+                        episodes: formatInt(month.episodes),
+                        hours: formatHours(month.hours),
+                      })}
                     </p>
                     {month.items.length > 0 ? (
                       <ul className="mt-2 space-y-1 border-t border-line pt-2">
@@ -72,7 +85,9 @@ export function MonthlyChart({
                           </li>
                         ))}
                         {month.items.length > 3 ? (
-                          <li className="text-[10px] text-mute">+{month.items.length - 3} more</li>
+                          <li className="text-[10px] text-mute">
+                            {t('+{n} more', { n: month.items.length - 3 })}
+                          </li>
                         ) : null}
                       </ul>
                     ) : null}
@@ -100,7 +115,7 @@ export function MonthlyChart({
                     isActive ? 'text-ember' : 'text-mute/70',
                   )}
                 >
-                  {month.label}
+                  {t(month.label)}
                 </span>
               </button>
             );
@@ -110,17 +125,17 @@ export function MonthlyChart({
 
       <div className="mt-4 flex flex-col gap-2 rounded-xl border border-line bg-black/20 p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-baseline gap-2">
-          <span className="font-display text-xl text-bone">{activeMonth.fullLabel}</span>
+          <span className="font-display text-xl text-bone">{t(activeMonth.fullLabel)}</span>
           {mostActiveMonth?.month === activeMonth.month ? (
             <span className="rounded-full border border-ember/25 bg-ember/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-ember">
-              Peak month
+              {t('Peak month')}
             </span>
           ) : null}
         </div>
         <p className="font-mono text-[11px] text-mute">
-          <span className="text-bone">{activeMonth.titles}</span> titles ·{' '}
-          <span className="text-bone">{formatInt(activeMonth.episodes)}</span> eps ·{' '}
-          <span className="text-bone">{formatHours(activeMonth.hours)}</span> hours
+          <span className="text-bone">{activeMonth.titles}</span> {t('titles')} ·{' '}
+          <span className="text-bone">{formatInt(activeMonth.episodes)}</span> {t('eps')} ·{' '}
+          <span className="text-bone">{formatHours(activeMonth.hours)}</span> {t('hours')}
         </p>
       </div>
       {activeMonth.items.length > 0 ? (
@@ -129,7 +144,9 @@ export function MonthlyChart({
             .slice(0, 4)
             .map((item) => item.title)
             .join(' · ')}
-          {activeMonth.items.length > 4 ? ` · +${activeMonth.items.length - 4} more` : ''}
+          {activeMonth.items.length > 4
+            ? ` · ${t('+{n} more', { n: activeMonth.items.length - 4 })}`
+            : ''}
         </p>
       ) : null}
     </div>

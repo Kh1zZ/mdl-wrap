@@ -67,12 +67,6 @@ export interface HotTakeEntry {
   diff: number;
 }
 
-export interface BingeSpeedEntry {
-  item: MdlItem;
-  days: number;
-  episodes: number;
-}
-
 export interface RatingBucket {
   score: number;
   count: number;
@@ -172,8 +166,6 @@ export interface WrapAnalytics {
   };
   topTags: FrequencyStat[];
   topNetworks: FrequencyStat[];
-  fastestBinge: BingeSpeedEntry | null;
-  slowestBurn: BingeSpeedEntry | null;
   ratingDistribution: RatingBucket[];
   ratingPersona: RatingPersona | null;
   releaseEra: ReleaseEra;
@@ -281,14 +273,6 @@ export function monthFromDate(value?: string | null): number | null {
   if (!match) return null;
   const month = Number(match[1]) - 1;
   return month >= 0 && month <= 11 ? month : null;
-}
-
-function parseDateMs(value?: string | null): number | null {
-  if (!value) return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  if (!match) return null;
-  const ms = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return Number.isFinite(ms) ? ms : null;
 }
 
 function collectFrequency(
@@ -405,6 +389,39 @@ export function getFeaturedItems(analytics: WrapAnalytics): FeaturedTitle[] {
   add(analytics.hotTakes.hiddenGem?.item, 'Biggest hidden gem');
   add(analytics.hotTakes.unpopularOpinion?.item, 'Biggest unpopular opinion');
   return result;
+}
+
+/**
+ * Three marquee titles for the shareable summary card, each with its poster:
+ * Movie of the Year, Series of the Year, and Most Watched / Longest Binge,
+ * falling back to hot takes and runners-up so fewer than three are rare.
+ */
+export function getShareCardPicks(analytics: WrapAnalytics): FeaturedTitle[] {
+  const result: FeaturedTitle[] = [];
+  const seen = new Set<string>();
+  const add = (item: MdlItem | null | undefined, label: string) => {
+    if (!item) return;
+    const key = String(item.id);
+    if (seen.has(key)) return;
+    seen.add(key);
+    result.push({ item, label });
+  };
+
+  add(analytics.moviesOfYear[0]?.item, 'Movie of the Year');
+  add(analytics.seriesOfYear[0]?.item, 'Series of the Year');
+  add(
+    analytics.mostWatched.item,
+    analytics.mostWatched.mode === 'rewatch' ? 'Most watched title' : 'Longest binge',
+  );
+  add(analytics.hotTakes.hiddenGem?.item, 'Biggest hidden gem');
+  add(analytics.hotTakes.unpopularOpinion?.item, 'Biggest unpopular opinion');
+  analytics.moviesOfYear.slice(1).forEach((pick, index) => {
+    add(pick.item, `Movie of the Year · #${index + 2}`);
+  });
+  analytics.seriesOfYear.slice(1).forEach((pick, index) => {
+    add(pick.item, `Series of the Year · #${index + 2}`);
+  });
+  return result.slice(0, 3);
 }
 
 function buildPersona(avgRating: number | null, ratedCount: number): RatingPersona | null {
@@ -637,34 +654,6 @@ export function buildWrapAnalytics(
     ? [...sortedByDiff].reverse().sort((a, b) => a.diff - b.diff || a.item.title.localeCompare(b.item.title))[0]
     : null;
 
-  // Binge speed.
-  const speedEntries: BingeSpeedEntry[] = [];
-  for (const item of watchedItems) {
-    if (item.status !== 'completed') continue;
-    const start = parseDateMs(item.date_start);
-    const finish = parseDateMs(item.date_finish);
-    if (start === null || finish === null || finish < start) continue;
-    speedEntries.push({
-      item,
-      days: Math.round((finish - start) / 86_400_000),
-      episodes: getRuntime(item).totalEpisodes,
-    });
-  }
-  const fastestBinge =
-    [...speedEntries].sort(
-      (a, b) =>
-        a.days - b.days ||
-        b.episodes - a.episodes ||
-        a.item.title.localeCompare(b.item.title),
-    )[0] ?? null;
-  const slowestBurn =
-    [...speedEntries].sort(
-      (a, b) =>
-        b.days - a.days ||
-        b.episodes - a.episodes ||
-        a.item.title.localeCompare(b.item.title),
-    )[0] ?? null;
-
   // Rating distribution and persona.
   const ratingDistribution: RatingBucket[] = Array.from({ length: 10 }, (_, index) => ({
     score: index + 1,
@@ -806,8 +795,6 @@ export function buildWrapAnalytics(
     },
     topTags,
     topNetworks,
-    fastestBinge,
-    slowestBurn,
     ratingDistribution,
     ratingPersona,
     releaseEra,

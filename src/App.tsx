@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CalendarClock } from 'lucide-react';
+import { AlertTriangle, CalendarClock, ExternalLink } from 'lucide-react';
 import { Dashboard } from './components/Dashboard';
 import { Landing } from './components/Landing';
 import { PosterManager } from './components/PosterManager';
@@ -15,6 +15,7 @@ import {
   type PeriodSelection,
   type WrapAnalytics,
 } from './lib/analytics';
+import { useI18n } from './lib/i18n';
 import { PosterContext } from './lib/poster-context';
 import {
   countMissingPosters,
@@ -36,9 +37,13 @@ function DataNotices({
   selection: PeriodSelection;
   onAllTime: () => void;
 }) {
+  const { t, tp } = useI18n();
   const showUndated = selection !== 'all' && analytics.dataQuality.undatedWatchedCount > 0;
   const showErrors = analytics.dataQuality.errorsCount > 0;
   if (!showUndated && !showErrors) return null;
+  const periodText = selection === 'all' ? t('All-Time') : String(selection);
+  const undated = analytics.dataQuality.undatedWatchedCount;
+  const errors = analytics.dataQuality.errorsCount;
 
   return (
     <div className="space-y-2">
@@ -49,20 +54,20 @@ function DataNotices({
             <span className="min-w-0 py-2.5 sm:py-0">
               <span className="hidden sm:inline">
                 <span className="text-bone">
-                  {analytics.dataQuality.undatedWatchedCount}{' '}
-                  {analytics.dataQuality.undatedWatchedCount === 1 ? 'title has' : 'titles have'} no
-                  finish date
+                  {tp(undated, '{n} title has', '{n} titles have')}
                 </span>{' '}
-                and{' '}
-                {analytics.dataQuality.undatedWatchedCount === 1 ? 'is' : 'are'} excluded from the{' '}
-                {selection} view.
+                {tp(
+                  undated,
+                  'no finish date and is excluded from the {period} view.',
+                  'no finish date and are excluded from the {period} view.',
+                  { period: periodText },
+                )}
               </span>
               <span className="sm:hidden">
                 <span className="text-bone">
-                  {analytics.dataQuality.undatedWatchedCount} undated{' '}
-                  {analytics.dataQuality.undatedWatchedCount === 1 ? 'title' : 'titles'}
+                  {tp(undated, '{n} undated title', '{n} undated titles')}
                 </span>{' '}
-                excluded from {selection}.
+                {t('excluded from {period}.', { period: periodText })}
               </span>
             </span>
           </span>
@@ -71,8 +76,8 @@ function DataNotices({
             onClick={onAllTime}
             className="inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.08em] text-ember transition-colors active:bg-ember/15 sm:h-auto sm:border sm:border-ember/30 sm:bg-ember/10 sm:px-3 sm:py-1.5 sm:tracking-[0.1em] sm:hover:bg-ember/20"
           >
-            <span className="sm:hidden">View all-time</span>
-            <span className="hidden sm:inline">Switch to All-Time</span>
+            <span className="sm:hidden">{t('View all-time')}</span>
+            <span className="hidden sm:inline">{t('Switch to All-Time')}</span>
           </button>
         </div>
       ) : null}
@@ -80,12 +85,10 @@ function DataNotices({
         <div className="flex items-start gap-2.5 rounded-xl border border-rose/20 bg-rose/[0.06] px-4 py-3 text-xs leading-relaxed text-bone/80">
           <AlertTriangle size={14} className="mt-0.5 shrink-0 text-rose" />
           <span>
-            <span className="text-bone">
-              {analytics.dataQuality.errorsCount}{' '}
-              {analytics.dataQuality.errorsCount === 1 ? 'item failed' : 'items failed'} to fetch
-            </span>{' '}
-            during export and may have missing metadata or dates. Your stats are computed from what
-            was saved.
+            <span className="text-bone">{tp(errors, '{n} item failed', '{n} items failed')}</span>{' '}
+            {t(
+              'to fetch during export and may have missing metadata or dates. Your stats are computed from what was saved.',
+            )}
           </span>
         </div>
       ) : null}
@@ -94,6 +97,7 @@ function DataNotices({
 }
 
 export default function App() {
+  const { t } = useI18n();
   const [data, setData] = useState<MdlExport | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [selection, setSelection] = useState<PeriodSelection>('all');
@@ -249,9 +253,52 @@ export default function App() {
             />
           )}
 
-          <footer className="mx-auto flex max-w-[1440px] flex-col gap-1.5 border-t border-line px-4 py-6 text-[11px] text-mute/60 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <p>MDLWrap · computed 100% in your browser. Nothing was uploaded.</p>
-            <p>Not affiliated with MyDramaList. Data from your MDL Exporter JSON.</p>
+          <footer className="mx-auto max-w-[1440px] border-t border-line px-4 py-6 text-[11px] text-mute/60 sm:px-6 lg:px-8">
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+              <p>{t('MDLWrap · computed 100% in your browser. Nothing was uploaded.')}</p>
+              <p>{t('Not affiliated with MyDramaList. Data from your MDL Exporter JSON.')}</p>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line/60 pt-3">
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-mute/50">
+                {t('Credits')}
+              </span>
+              <a
+                href="https://github.com/Kh1zZ"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-bone/75 underline decoration-ember/40 underline-offset-4 transition-colors hover:text-ember"
+              >
+                GitHub · @Kh1zZ
+                <ExternalLink size={10} />
+              </a>
+              <a
+                href="https://github.com/Kh1zZ/mdl-wrap"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-bone/75 underline decoration-ember/40 underline-offset-4 transition-colors hover:text-ember"
+              >
+                {t('MDLWrap source')}
+                <ExternalLink size={10} />
+              </a>
+              <a
+                href="https://github.com/Kh1zZ/mdl-exporter"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-bone/75 underline decoration-ember/40 underline-offset-4 transition-colors hover:text-ember"
+              >
+                MDL Exporter
+                <ExternalLink size={10} />
+              </a>
+              <a
+                href="https://kuryana.tbdh.app"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-bone/75 underline decoration-ember/40 underline-offset-4 transition-colors hover:text-ember"
+              >
+                Kuryana {t('(poster enrichment)')}
+                <ExternalLink size={10} />
+              </a>
+            </div>
           </footer>
 
           <ShareModal
