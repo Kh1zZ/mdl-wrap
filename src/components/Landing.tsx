@@ -201,10 +201,10 @@ export function Landing({ onData, hasData, onResume }: LandingProps) {
               <span className="h-px w-8 bg-ember/70" />
               <Eyebrow>{t('The yearly recap for your drama list')}</Eyebrow>
             </div>
-            <h1 className="font-display text-[3.6rem] leading-[0.9] tracking-[-0.025em] text-bone sm:text-7xl lg:text-[5.6rem]">
-              {t('Your drama year,')}
+            <h1 className="font-display text-[3.1rem] leading-[0.92] tracking-[-0.025em] text-bone sm:text-7xl lg:text-[5.6rem]">
+              MyDramaList,
               <br />
-              <span className="italic text-ember">{t('unwrapped.')}</span>
+              <span className="italic text-ember">Wrapped</span>
             </h1>
             <p className="mt-7 max-w-xl text-base leading-relaxed text-bone/70 sm:text-lg">
               {t('Turn an export from')}{' '}
